@@ -1,0 +1,54 @@
+name: release-windows
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "release tag (e.g. v2.0.1)"
+        required: true
+        default: "v2.0.1"
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref_name }}
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Build
+        shell: pwsh
+        run: |
+          cd tauri
+          cargo build --release
+
+      - name: Package
+        shell: pwsh
+        run: |
+          $ver = $env:TAG.TrimStart("v")
+          New-Item -ItemType Directory -Force -Path stage | Out-Null
+          Copy-Item tauri/target/release/work-reminder.exe stage/
+          $dll = "tauri/target/release/WebView2Loader.dll"
+          if (Test-Path $dll) { Copy-Item $dll stage/ }
+          $zip = "work-reminder-v$ver.zip"
+          Compress-Archive -Path stage/* -DestinationPath $zip -Force
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+          "$hash  $zip" | Out-File -Encoding ascii SHA256SUMS.txt
+          Get-Content SHA256SUMS.txt
+
+      - name: Upload to Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ver = $env:TAG.TrimStart("v")
+          gh release upload $env:TAG "work-reminder-v$ver.zip" SHA256SUMS.txt --clobber --repo ${{ github.repository }}
