@@ -1,0 +1,4 @@
+工作提醒助手 (work-reminder)
+本项目为独立编写的本地提醒工具，未复制第三方应用源码。
+第三方开源依赖（Tauri / Rust crates 等）许可信息见 Cargo.lock 与各依赖包声明。
+本项目自身许可：MIT（见 LICENSE）。
