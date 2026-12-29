@@ -1,14 +1,13 @@
 name: release-windows
 
 on:
+  # 2026-12-29: 移除 push v* 自动触发，避免与 autoupdate-release.yml 冲突；仅保留手动触发
   workflow_dispatch:
     inputs:
       tag:
         description: "release tag (e.g. v2.0.1)"
         required: true
         default: "v2.0.1"
-  push:
-    tags: ["v*"]
 
 permissions:
   contents: write
